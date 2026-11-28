@@ -1,0 +1,15 @@
+import { createPiece } from '@activepieces/pieces-framework';
+import { veoAuth } from './lib/auth';
+import { generate } from './lib/actions/generate';
+import { getTask } from './lib/actions/get-task';
+
+export const veo = createPiece({
+  displayName: 'Veo',
+  description: 'Create video tasks with Veo and retrieve their results through Ace Data Cloud.',
+  logoUrl: 'https://cdn.acedata.cloud/8nxyy9.jpg',
+  authors: ['Ace Data Cloud'],
+  minimumSupportedRelease: '0.92.2',
+  auth: veoAuth,
+  actions: [generate, getTask],
+  triggers: [],
+});
