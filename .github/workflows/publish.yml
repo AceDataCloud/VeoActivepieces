@@ -1,47 +1,65 @@
-name: Publish Activepieces package
+name: Publish
+
 on:
   push:
-    tags: ['v*']
+    tags: ['v*.*.*']
   workflow_dispatch:
     inputs:
       verify_only:
-        description: Verify the current immutable public package without publishing
+        description: Read back the published package without publishing again
         type: boolean
-        default: true
+        default: false
+
 permissions:
   contents: read
-  id-token: write
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
 jobs:
   publish:
-    if: github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && inputs.verify_only && github.ref == 'refs/heads/main')
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify release source
+        run: |
+          git fetch origin main
+          git merge-base --is-ancestor HEAD origin/main
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            test "${GITHUB_REF#refs/tags/v}" = "$(node -p "require('./package.json').version")"
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
           registry-url: https://registry.npmjs.org
-      - name: Check release identity
-        run: |
-          test "$(node -p "require('./package.json').name")" = '@acedatacloud/piece-veo'
-          if [[ "$GITHUB_REF_TYPE" == tag ]]; then test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"; fi
-      - run: npm ci
+          cache: npm
+      - run: npm ci --legacy-peer-deps --ignore-scripts
+        if: github.event.inputs.verify_only != 'true'
       - run: npm test
-      - name: Pack the verified files
-        run: npm pack --json > "$RUNNER_TEMP/package.json"
-      - name: Publish the immutable artifact with provenance
-        run: |
-          archive=$(jq -r '.[0].filename' "$RUNNER_TEMP/package.json")
-          integrity=$(jq -r '.[0].integrity' "$RUNNER_TEMP/package.json")
-          state=$(node scripts/registry-state.cjs "$integrity")
-          if [[ "$state" == absent && "$GITHUB_REF_TYPE" == tag && "$VERIFY_ONLY" != true ]]; then
-            npm publish "$archive" --provenance --access public --registry=https://registry.npmjs.org
-          fi
-          for delay in 1 2 4 8 16 32 64; do
-            if [[ "$(node scripts/registry-state.cjs "$integrity")" == present ]]; then exit 0; fi
-            sleep "$delay"
-          done
-          exit 1
+        if: github.event.inputs.verify_only != 'true'
+      - name: Verify unused immutable registry version
+        if: github.event.inputs.verify_only != 'true'
+        run: node scripts/registry-release.cjs check
+      - name: Publish with provenance
+        if: github.event.inputs.verify_only != 'true'
+        run: npm publish --access public --provenance
         env:
-          VERIFY_ONLY: ${{ inputs.verify_only }}
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Read back registry artifact and provenance
+        run: node scripts/registry-release.cjs verify
+      - name: Install the published package in a fresh npm consumer
+        run: |
+          npm install --prefix /tmp/ace-public-consumer --ignore-scripts --legacy-peer-deps --no-audit --no-fund --registry=https://registry.npmjs.org "$(node -p "require('./package.json').name + '@' + require('./package.json').version")"
+          node scripts/verify-consumer.cjs /tmp/ace-public-consumer
+      - uses: actions/upload-artifact@v4
+        with:
+          name: registry-readback
+          path: artifacts/*.json
+          if-no-files-found: error
