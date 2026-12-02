@@ -6,7 +6,7 @@ Create Veo videos from text, first/last frames, or reference images through Ace 
 
 ## Install
 
-In an Activepieces CE 0.92.2+ instance with custom Pieces enabled, open **Platform Admin → Catalogue → Pieces → Install Piece → NPM Registry**. Enter `@acedatacloud/piece-veo` and the published version (this source targets `0.1.3`), then search **Veo** in a flow. Current upstream policy pauses unsolicited monorepo PRs and permits independent npm Pieces.
+In an Activepieces CE 0.92.2+ instance with custom Pieces enabled, open **Platform Admin → Catalogue → Pieces → Install Piece → NPM Registry**. Enter `@acedatacloud/piece-veo` and the published version (this source targets `0.1.4`), then search **Veo** in a flow. Current upstream policy pauses unsolicited monorepo PRs and permits independent npm Pieces.
 
 Sign in to [Ace Data Cloud Applications](https://platform.acedata.cloud/console/applications?utm_source=activepieces&utm_medium=referral&utm_campaign=evergreen). On the **General Application** card, select **Create API Key** first if no key appears, then copy **API KEY** into the Piece connection. For a separate key use **Manage Keys → Create**. If restricting **Allowed APIs**, include `/veo/videos` and `/veo/tasks`. If the General Application balance is low, use **Top Up** on that card. Never put the key in a prompt or flow export.
 

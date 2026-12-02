@@ -34,7 +34,7 @@
             "pieceName": "@acedatacloud/piece-veo",
             "actionName": "generate_video",
             "sampleData": {},
-            "pieceVersion": "0.1.3",
+            "pieceVersion": "0.1.4",
             "propertySettings": {
               "prompt": {
                 "type": "MANUAL"
@@ -62,7 +62,7 @@
               "pieceName": "@acedatacloud/piece-veo",
               "actionName": "get_task",
               "sampleData": {},
-              "pieceVersion": "0.1.3",
+              "pieceVersion": "0.1.4",
               "propertySettings": {
                 "taskId": {
                   "type": "MANUAL"
