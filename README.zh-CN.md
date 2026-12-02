@@ -6,7 +6,7 @@
 
 ## 安装
 
-在支持自定义 Piece 的 Activepieces CE 0.92.2+ 中，进入 **Platform Admin → Catalogue → Pieces → Install Piece → NPM Registry**，输入 `@acedatacloud/piece-veo` 和已发布版本（本源码目标为 `0.1.3`），随后在流程中搜索 **Veo**。上游当前暂停外部主动主仓 PR，允许独立 npm Piece。
+在支持自定义 Piece 的 Activepieces CE 0.92.2+ 中，进入 **Platform Admin → Catalogue → Pieces → Install Piece → NPM Registry**，输入 `@acedatacloud/piece-veo` 和已发布版本（本源码目标为 `0.1.4`），随后在流程中搜索 **Veo**。上游当前暂停外部主动主仓 PR，允许独立 npm Piece。
 
 登录 [Ace Data Cloud 应用管理](https://platform.acedata.cloud/console/applications?utm_source=activepieces&utm_medium=referral&utm_campaign=evergreen)。若**通用应用**卡片尚无 Key，先选择**创建 API Key**，再复制卡片上的 **API KEY** 到 Piece 连接；独立 Key 可用 **Manage Keys → Create**。若限制 **Allowed APIs**，应包含 `/veo/videos` 和 `/veo/tasks`。余额不足时在卡片上充值。不要将密钥写入提示词或导出流程。
 
