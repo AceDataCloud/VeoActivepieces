@@ -23,7 +23,7 @@ export const getTask = createAction({
     const response = await veoClient.post({
       token: context.auth.secret_text,
       path: '/veo/tasks',
-      body: { id: taskId },
+      body: { action: 'retrieve', id: taskId },
     });
     return veoClient.normalizeTask({ body: response, taskId });
   },

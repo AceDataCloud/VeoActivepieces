@@ -32,7 +32,7 @@ test('creation sends one asynchronous request then lookup retrieves that exact t
   const result = await piece.actions().get_task.run({ auth, propsValue: { taskId: submission.task_id } });
   assert.equal(calls.length, 2);
   assert.equal(calls[1].url, 'https://api.acedata.cloud/veo/tasks');
-  assert.deepEqual(calls[1].body, { id: submission.task_id });
+  assert.deepEqual(calls[1].body, { action: 'retrieve', id: submission.task_id });
   assert.equal(result.status, 'succeeded');
   assert.deepEqual(result.media_urls, ['https://example.com/asset']);
 });
