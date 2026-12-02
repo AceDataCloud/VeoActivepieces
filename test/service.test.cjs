@@ -5,11 +5,11 @@ const piece = require('../dist/src').veo;
 const client = require('../dist/src/lib/common/client').veoClient;
 const expected = {"action": "text2video", "model": "veo31-fast", "async": true};
 
-test('two native actions, a service theme, and a channel-specific connection', () => {
+test('four native actions, a service theme, and a channel-specific connection', () => {
   const view = piece.metadata();
   assert.equal(view.displayName, 'Veo');
   assert.equal(view.logoUrl, 'https://cdn.acedata.cloud/8nxyy9.jpg');
-  assert.deepEqual(Object.keys(view.actions).sort(), ['generate_video', 'get_task'].sort());
+  assert.deepEqual(Object.keys(view.actions).sort(), ['generate_video', 'image_to_video', 'ingredients_to_video', 'get_task'].sort());
   assert.match(JSON.stringify(view.auth), /utm_source=activepieces/);
 });
 
@@ -43,6 +43,7 @@ test('pending previews are not final, errors stay failed, and mismatched IDs rej
     response: { data: [{ video_url: 'https://example.com/preview' }] } } });
   assert.equal(pending.status, 'pending');
   assert.deepEqual(pending.media_urls, []);
+  assert.doesNotMatch(JSON.stringify(pending.result), /preview/);
   const failed = client.normalizeTask({ taskId, body: { id: taskId, status: 'failed',
     response: {success:false, error:'unavailable'} } });
   assert.equal(failed.status, 'failed');

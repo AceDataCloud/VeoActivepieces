@@ -23,33 +23,50 @@ async function post({
   return response.body;
 }
 
+async function submit(token: string, body: Record<string, unknown>) {
+  const response = await veoClient.post({ token, path: '/veo/videos', body });
+  if (record(response).success === false) throw new Error('The task was not accepted. Check request history before submitting again.');
+  const taskId = taskIdFromSubmission(response);
+  if (!taskId) throw new Error('No task ID was returned. Check request history before submitting again.');
+  return { task_id: taskId, status: 'pending', success: false };
+}
+
 function normalizeTask({ body, taskId }: { body: unknown; taskId: string }): TaskResult {
   const envelope = record(body);
   const recordId = stringValue(envelope.id) || stringValue(envelope.task_id);
-  if (!Object.keys(envelope).length || (recordId && recordId !== taskId)) {
+  if (!Object.keys(envelope).length || (recordId && !sameTaskId(recordId, taskId))) {
     throw new Error('No matching task was returned. Check the original task ID.');
   }
   const payload = parsePayload('response' in envelope ? envelope.response : body);
   const values = record(payload);
+  const resultId = stringValue(values.task_id);
+  if (resultId && !sameTaskId(resultId, taskId)) throw new Error('The response did not match the requested original task.');
+  const envelopeTrace = stringValue(envelope.trace_id);
+  const resultTrace = stringValue(values.trace_id);
+  if (envelopeTrace && resultTrace && envelopeTrace !== resultTrace) throw new Error('The response did not match the original task trace.');
   const states = collectStates(payload);
   const envelopeState = stringValue(envelope.status) || stringValue(envelope.state);
   if (envelopeState) states.push(envelopeState.toLowerCase());
   const failed = states.some((state) => FAILED_STATES.has(state)) || hasFailure(payload) || envelope.success === false || Boolean(envelope.error);
-  const unfinished = 'finished_at' in envelope && envelope.finished_at === null;
-  const finished =
-    !unfinished &&
-    !failed &&
-    ((states.length > 0 && states.every((state) => COMPLETE_STATES.has(state))) ||
-      Boolean(envelope.finished_at && hasContent(payload)));
-  const traceId = stringValue(values.trace_id) || stringValue(envelope.trace_id);
+  const taskRecord = 'id' in envelope || 'response' in envelope || 'created_at' in envelope || 'finished_at' in envelope;
+  const hasFinish = envelope.finished_at !== undefined && envelope.finished_at !== null && envelope.finished_at !== '';
+  const unfinished = taskRecord && !hasFinish;
+  const completeStates = states.length === 0 || states.every((state) => COMPLETE_STATES.has(state));
+  const media = collectMediaUrls(payload);
+  const finished = !unfinished && !failed && media.length > 0 && completeStates && (hasFinish || states.length > 0);
+  const outerFailed = FAILED_STATES.has(envelopeState.toLowerCase());
+  if (!unfinished && !failed && completeStates && media.length === 0 && (hasFinish || states.length > 0)) {
+    throw new Error('The finished task has no final video. Inspect the original task and trace.');
+  }
+  const traceId = resultTrace || envelopeTrace;
 
   return {
     task_id: taskId,
-    status: failed && !unfinished ? 'failed' : finished ? 'succeeded' : 'pending',
+    status: failed && (!unfinished || outerFailed) ? 'failed' : finished ? 'succeeded' : 'pending',
     success: finished,
     trace_id: traceId,
-    media_urls: finished ? collectMediaUrls(payload) : [],
-    result: sanitize(payload),
+    media_urls: finished ? media : [],
+    result: sanitize(payload, !finished),
   };
 }
 
@@ -78,6 +95,11 @@ function record(value: unknown): Record<string, unknown> {
 
 function stringValue(value: unknown): string {
   return typeof value === 'string' ? value : '';
+}
+
+function sameTaskId(a: string, b: string): boolean {
+  const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+  return uuid.test(a) && uuid.test(b) ? a.toLowerCase() === b.toLowerCase() : a === b;
 }
 
 function collectStates(value: unknown): string[] {
@@ -127,13 +149,9 @@ function collectMediaUrls(value: unknown): string[] {
   return [...new Set(urls)];
 }
 
-function hasContent(value: unknown): boolean {
-  return Array.isArray(value) ? value.length > 0 : Object.keys(record(value)).length > 0;
-}
-
-function sanitize(value: unknown): unknown {
+function sanitize(value: unknown, hideMedia: boolean): unknown {
   if (Array.isArray(value)) {
-    return value.map(sanitize);
+    return value.map((child) => sanitize(child, hideMedia));
   }
   if (value === null || typeof value !== 'object') {
     return value;
@@ -141,11 +159,12 @@ function sanitize(value: unknown): unknown {
   return Object.fromEntries(
     Object.entries(value)
       .filter(([key]) => !SENSITIVE_KEYS.has(key.toLowerCase()) && !SENSITIVE_KEY_PATTERN.test(key))
-      .map(([key, child]) => [key, key === 'error' ? 'Task failed; inspect its task or trace ID.' : sanitize(child)]),
+      .filter(([key]) => !hideMedia || !/(^url$|_url$)/i.test(key))
+      .map(([key, child]) => [key, key === 'error' ? 'Task failed; inspect its task or trace ID.' : sanitize(child, hideMedia)]),
   );
 }
 
-export const veoClient = { post, normalizeTask, taskIdFromSubmission };
+export const veoClient = { post, submit, normalizeTask, taskIdFromSubmission };
 
 const COMPLETE_STATES = new Set(['complete', 'completed', 'succeeded', 'succeed', 'success', 'finished']);
 const FAILED_STATES = new Set(['failed', 'error', 'cancelled', 'canceled', 'rejected']);

@@ -1,0 +1,505 @@
+{
+  "logoSha256": "26bf44b131bf91b6e7b4ce1df82925346b7e850583d8f5fa8f449d4350fd5af8",
+  "cases": [
+    {
+      "name": "submit_once",
+      "action": "image_to_video",
+      "input": {
+        "imageUrls": "https://example.test/first.png\nhttps://example.test/last.png",
+        "prompt": "Animate",
+        "model": "veo31-fast",
+        "aspectRatio": "16:9"
+      },
+      "route": "/veo/videos",
+      "request": {
+        "action": "image2video",
+        "model": "veo31-fast",
+        "image_urls": [
+          "https://example.test/first.png",
+          "https://example.test/last.png"
+        ],
+        "async": true,
+        "prompt": "Animate",
+        "aspect_ratio": "16:9"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "task_id": "c823e997-ace8-422a-a59a-7480aace2d56"
+        }
+      },
+      "expected": {
+        "task_id": "c823e997-ace8-422a-a59a-7480aace2d56",
+        "status": "pending",
+        "success": false
+      },
+      "error": null
+    },
+    {
+      "name": "pending_original",
+      "action": "get_task",
+      "input": {
+        "taskId": "c823e997-ace8-422a-a59a-7480aace2d56"
+      },
+      "route": "/veo/tasks",
+      "request": {
+        "action": "retrieve",
+        "id": "c823e997-ace8-422a-a59a-7480aace2d56"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "c823e997-ace8-422a-a59a-7480aace2d56",
+          "trace_id": "fixture-trace",
+          "finished_at": null,
+          "response": {
+            "success": true,
+            "task_id": "c823e997-ace8-422a-a59a-7480aace2d56",
+            "data": [
+              {
+                "id": "video-1",
+                "state": "running",
+                "video_url": "https://example.test/preview.mp4"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "task_id": "c823e997-ace8-422a-a59a-7480aace2d56",
+        "status": "pending",
+        "success": false,
+        "trace_id": "fixture-trace",
+        "media_urls": [],
+        "result": {
+          "success": true,
+          "task_id": "c823e997-ace8-422a-a59a-7480aace2d56",
+          "data": [
+            {
+              "id": "video-1",
+              "state": "running"
+            }
+          ]
+        }
+      },
+      "error": null
+    },
+    {
+      "name": "succeeded_original",
+      "action": "get_task",
+      "input": {
+        "taskId": "c823e997-ace8-422a-a59a-7480aace2d56"
+      },
+      "route": "/veo/tasks",
+      "request": {
+        "action": "retrieve",
+        "id": "c823e997-ace8-422a-a59a-7480aace2d56"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "c823e997-ace8-422a-a59a-7480aace2d56",
+          "trace_id": "fixture-trace",
+          "finished_at": 1,
+          "response": {
+            "success": true,
+            "task_id": "c823e997-ace8-422a-a59a-7480aace2d56",
+            "data": [
+              {
+                "id": "video-1",
+                "state": "succeeded",
+                "video_url": "https://example.test/final.mp4"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "task_id": "c823e997-ace8-422a-a59a-7480aace2d56",
+        "status": "succeeded",
+        "success": true,
+        "trace_id": "fixture-trace",
+        "media_urls": [
+          "https://example.test/final.mp4"
+        ],
+        "result": {
+          "success": true,
+          "task_id": "c823e997-ace8-422a-a59a-7480aace2d56",
+          "data": [
+            {
+              "id": "video-1",
+              "state": "succeeded",
+              "video_url": "https://example.test/final.mp4"
+            }
+          ]
+        }
+      },
+      "error": null
+    },
+    {
+      "name": "ingredients_three",
+      "action": "ingredients_to_video",
+      "input": {
+        "imageUrls": "https://example.test/a.png\nhttps://example.test/b.png\nhttps://example.test/c.png",
+        "prompt": "Combine"
+      },
+      "route": "/veo/videos",
+      "request": {
+        "action": "ingredients2video",
+        "model": "veo31-fast-ingredients",
+        "image_urls": [
+          "https://example.test/a.png",
+          "https://example.test/b.png",
+          "https://example.test/c.png"
+        ],
+        "async": true,
+        "prompt": "Combine"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "task_id": "ingredients-task"
+        }
+      },
+      "expected": {
+        "task_id": "ingredients-task",
+        "status": "pending",
+        "success": false
+      },
+      "error": null
+    },
+    {
+      "name": "ingredients_no_prompt",
+      "action": "ingredients_to_video",
+      "input": {
+        "imageUrls": "https://example.test/one.png"
+      },
+      "route": "/veo/videos",
+      "request": {
+        "action": "ingredients2video",
+        "model": "veo31-fast-ingredients",
+        "image_urls": [
+          "https://example.test/one.png"
+        ],
+        "async": true
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "task_id": "one-task"
+        }
+      },
+      "expected": {
+        "task_id": "one-task",
+        "status": "pending",
+        "success": false
+      },
+      "error": null
+    },
+    {
+      "name": "frames_too_many",
+      "action": "image_to_video",
+      "input": {
+        "imageUrls": "https://example.test/a\nhttps://example.test/b\nhttps://example.test/c"
+      },
+      "route": null,
+      "request": null,
+      "response": null,
+      "expected": null,
+      "error": "1 to 2"
+    },
+    {
+      "name": "ingredients_too_many",
+      "action": "ingredients_to_video",
+      "input": {
+        "imageUrls": "https://example.test/a\nhttps://example.test/b\nhttps://example.test/c\nhttps://example.test/d"
+      },
+      "route": null,
+      "request": null,
+      "response": null,
+      "expected": null,
+      "error": "1 to 3"
+    },
+    {
+      "name": "invalid_reference",
+      "action": "image_to_video",
+      "input": {
+        "imageUrls": "https://user:pass@example.test/a"
+      },
+      "route": null,
+      "request": null,
+      "response": null,
+      "expected": null,
+      "error": "without embedded credentials"
+    },
+    {
+      "name": "image_4k",
+      "action": "image_to_video",
+      "input": {
+        "imageUrls": "https://example.test/a",
+        "resolution": "4k"
+      },
+      "route": null,
+      "request": null,
+      "response": null,
+      "expected": null,
+      "error": "4K"
+    },
+    {
+      "name": "text_4k_wrong_model",
+      "action": "generate_video",
+      "input": {
+        "prompt": "Text",
+        "model": "veo31-fast",
+        "resolution": "4k"
+      },
+      "route": null,
+      "request": null,
+      "response": null,
+      "expected": null,
+      "error": "4K"
+    },
+    {
+      "name": "text_4k_correct",
+      "action": "generate_video",
+      "input": {
+        "prompt": "Text",
+        "model": "veo31",
+        "resolution": "4k"
+      },
+      "route": "/veo/videos",
+      "request": {
+        "action": "text2video",
+        "model": "veo31",
+        "async": true,
+        "prompt": "Text",
+        "resolution": "4k"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "task_id": "4k-task"
+        }
+      },
+      "expected": {
+        "task_id": "4k-task",
+        "status": "pending",
+        "success": false
+      },
+      "error": null
+    },
+    {
+      "name": "legacy_text_flow",
+      "action": "generate_video",
+      "input": {
+        "prompt": "Old workflow"
+      },
+      "route": "/veo/videos",
+      "request": {
+        "action": "text2video",
+        "model": "veo31-fast",
+        "async": true,
+        "prompt": "Old workflow"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "task_id": "legacy-task"
+        }
+      },
+      "expected": {
+        "task_id": "legacy-task",
+        "status": "pending",
+        "success": false
+      },
+      "error": null
+    },
+    {
+      "name": "task_not_found",
+      "action": "get_task",
+      "input": {
+        "taskId": "missing"
+      },
+      "route": "/veo/tasks",
+      "request": {
+        "action": "retrieve",
+        "id": "missing"
+      },
+      "response": {
+        "status": 200,
+        "body": {}
+      },
+      "expected": null,
+      "error": "No matching task"
+    },
+    {
+      "name": "task_mismatch",
+      "action": "get_task",
+      "input": {
+        "taskId": "requested"
+      },
+      "route": "/veo/tasks",
+      "request": {
+        "action": "retrieve",
+        "id": "requested"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "wrong",
+          "finished_at": null
+        }
+      },
+      "expected": null,
+      "error": "No matching task"
+    },
+    {
+      "name": "nested_mismatch",
+      "action": "get_task",
+      "input": {
+        "taskId": "requested"
+      },
+      "route": "/veo/tasks",
+      "request": {
+        "action": "retrieve",
+        "id": "requested"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "requested",
+          "finished_at": 1,
+          "response": {
+            "task_id": "wrong",
+            "data": [
+              {
+                "video_url": "https://example.test/wrong.mp4"
+              }
+            ]
+          }
+        }
+      },
+      "expected": null,
+      "error": "original task"
+    },
+    {
+      "name": "finished_no_video",
+      "action": "get_task",
+      "input": {
+        "taskId": "empty"
+      },
+      "route": "/veo/tasks",
+      "request": {
+        "action": "retrieve",
+        "id": "empty"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "empty",
+          "finished_at": 1,
+          "response": {
+            "success": true,
+            "task_id": "empty",
+            "data": []
+          }
+        }
+      },
+      "expected": null,
+      "error": "no final video"
+    },
+    {
+      "name": "failed_original",
+      "action": "get_task",
+      "input": {
+        "taskId": "failed"
+      },
+      "route": "/veo/tasks",
+      "request": {
+        "action": "retrieve",
+        "id": "failed"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "failed",
+          "finished_at": 1,
+          "response": {
+            "success": false,
+            "task_id": "failed",
+            "error": {
+              "message": "fixture-private"
+            },
+            "data": [
+              {
+                "video_url": "https://example.test/preview.mp4"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "task_id": "failed",
+        "status": "failed",
+        "success": false,
+        "trace_id": "",
+        "media_urls": [],
+        "result": {
+          "success": false,
+          "task_id": "failed",
+          "error": "Task failed; inspect its task or trace ID.",
+          "data": [
+            {}
+          ]
+        }
+      },
+      "error": null
+    },
+    {
+      "name": "missing_submission_id",
+      "action": "image_to_video",
+      "input": {
+        "imageUrls": "https://example.test/missing"
+      },
+      "route": "/veo/videos",
+      "request": {
+        "action": "image2video",
+        "model": "veo31-fast",
+        "image_urls": [
+          "https://example.test/missing"
+        ],
+        "async": true
+      },
+      "response": {
+        "status": 200,
+        "body": {}
+      },
+      "expected": null,
+      "error": "request history"
+    },
+    {
+      "name": "rate_limited_no_retry",
+      "action": "ingredients_to_video",
+      "input": {
+        "imageUrls": "https://example.test/limit"
+      },
+      "route": "/veo/videos",
+      "request": {
+        "action": "ingredients2video",
+        "model": "veo31-fast-ingredients",
+        "image_urls": [
+          "https://example.test/limit"
+        ],
+        "async": true
+      },
+      "response": {
+        "status": 429,
+        "body": {
+          "error": "fixture-private"
+        }
+      },
+      "expected": null,
+      "error": "429"
+    }
+  ]
+}

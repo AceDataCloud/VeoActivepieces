@@ -1,0 +1,26 @@
+{
+  "source": "https://platform.acedata.cloud/api/v1/apis/52a0fa83-3c78-4793-b45a-c1a5c869ae46/",
+  "retrieved": "2026-12-03",
+  "models": [
+    "veo3",
+    "veo3-fast",
+    "veo31-fast",
+    "veo31",
+    "veo31-fast-ingredients"
+  ],
+  "actions": [
+    "text2video",
+    "image2video",
+    "ingredients2video",
+    "get1080p"
+  ],
+  "resolutions": [
+    "4k",
+    "1080p",
+    "gif"
+  ],
+  "ratios": [
+    "16:9",
+    "9:16"
+  ]
+}
